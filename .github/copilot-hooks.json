@@ -1,0 +1,8 @@
+{
+  "hooks": [
+    {
+      "event": "UserPromptSubmit",
+      "script": "hooks/promptHook.js"
+    }
+  ]
+}
