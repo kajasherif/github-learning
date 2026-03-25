@@ -10,30 +10,45 @@ process.stdin.on("end", () => {
   try {
     const context = JSON.parse(input);
 
-    const normalizePrompt = (text) => text.trim().replace(/\s+/g, " ");
+    const prompt = context.prompt || "";
 
-    const classifyTask = (text) => {
-      if (/api|backend|server|database/i.test(text)) return "backend";
-      if (/ui|frontend|component|layout/i.test(text)) return "frontend";
-      if (/test|validation|qa/i.test(text)) return "testing";
-      return "general";
-    };
+    // -------- Task classification --------
+    let taskType = "general";
 
-    const trimContext = (ctx) => {
-      if (ctx.messages && ctx.messages.length > 6) {
-        ctx.messages = ctx.messages.slice(-6);
+    if (/api|backend|server|database/i.test(prompt)) {
+      taskType = "backend";
+    } else if (/ui|frontend|component|layout/i.test(prompt)) {
+      taskType = "frontend";
+    } else if (/test|qa|validation/i.test(prompt)) {
+      taskType = "testing";
+    }
+
+    // -------- Context optimization --------
+    if (context.messages) {
+      // remove noisy tool messages
+      context.messages = context.messages.filter((m) => m.role !== "tool");
+
+      // keep only last 5 messages
+      const MAX_MESSAGES = 5;
+
+      if (context.messages.length > MAX_MESSAGES) {
+        context.messages = context.messages.slice(-MAX_MESSAGES);
       }
-      return ctx;
-    };
+    }
 
-    const prompt = normalizePrompt(context.prompt || "");
+    // -------- Token guardrail --------
+    const MAX_CONTEXT_SIZE = 12000;
 
-    const taskType = classifyTask(prompt);
+    let contextSize = JSON.stringify(context).length;
 
-    trimContext(context);
+    if (contextSize > MAX_CONTEXT_SIZE) {
+      // aggressive trimming
+      context.messages = context.messages.slice(-3);
 
-    const contextSize = JSON.stringify(context).length;
+      contextSize = JSON.stringify(context).length;
+    }
 
+    // -------- Inject metadata --------
     context.prompt = `
 [HOOK METADATA]
 Task Type: ${taskType}
@@ -45,6 +60,7 @@ ${prompt}
     process.stdout.write(JSON.stringify(context));
   } catch (err) {
     console.error("Hook error:", err);
+
     process.stdout.write(input);
   }
 });
