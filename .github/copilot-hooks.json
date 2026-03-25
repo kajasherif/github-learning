@@ -1,8 +1,14 @@
 {
-  "hooks": [
-    {
-      "event": "UserPromptSubmit",
-      "script": "hooks/promptHook.js"
-    }
-  ]
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "type": "command",
+        "command": "node .github/hooks/promptHook.js"
+      },
+      {
+        "type": "command",
+        "command": "node .github/hooks/sessionLogger.js"
+      }
+    ]
+  }
 }

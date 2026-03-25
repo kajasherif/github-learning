@@ -1,38 +1,50 @@
-module.exports = async function promptHook(context) {
+const fs = require("fs");
+
+let input = "";
+
+process.stdin.on("data", (chunk) => {
+  input += chunk;
+});
+
+process.stdin.on("end", () => {
   try {
-    const input = context.prompt;
+    const context = JSON.parse(input);
 
-    let taskType = "general";
+    const normalizePrompt = (text) => text.trim().replace(/\s+/g, " ");
 
-    if (/api|backend|server|database/i.test(input)) {
-      taskType = "backend";
-    } else if (/ui|component|frontend|layout/i.test(input)) {
-      taskType = "frontend";
-    } else if (/test|validate/i.test(input)) {
-      taskType = "testing";
-    }
+    const classifyTask = (text) => {
+      if (/api|backend|server|database/i.test(text)) return "backend";
+      if (/ui|frontend|component|layout/i.test(text)) return "frontend";
+      if (/test|validation|qa/i.test(text)) return "testing";
+      return "general";
+    };
+
+    const trimContext = (ctx) => {
+      if (ctx.messages && ctx.messages.length > 6) {
+        ctx.messages = ctx.messages.slice(-6);
+      }
+      return ctx;
+    };
+
+    const prompt = normalizePrompt(context.prompt || "");
+
+    const taskType = classifyTask(prompt);
+
+    trimContext(context);
 
     const contextSize = JSON.stringify(context).length;
-
-    console.log("=== HOOK DEBUG ===");
-    console.log("Task Type:", taskType);
-    console.log("Context Size:", contextSize);
-
-    if (context.messages && context.messages.length > 10) {
-      context.messages = context.messages.slice(-6);
-    }
 
     context.prompt = `
 [HOOK METADATA]
 Task Type: ${taskType}
 Context Size: ${contextSize}
 
-${input}
+${prompt}
 `;
 
-    return context;
+    process.stdout.write(JSON.stringify(context));
   } catch (err) {
-    console.error("Hook Error:", err);
-    return context;
+    console.error("Hook error:", err);
+    process.stdout.write(input);
   }
-};
+});
