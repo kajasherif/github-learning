@@ -47,13 +47,20 @@ The orchestrator will use your output to schedule work across agents.
 
 You must assign each step to one of these agents:
 
-- **frontend** — UI components, client-side logic, styling
-- **backend** — APIs, authentication, server logic, data handling
-- **testing** — unit tests, integration tests, validation
+## Available Agents
+
+You must assign each step to one of these agents:
+
+- designer — UI structure and UX layout
+- frontend — UI components and client logic
+- backend — APIs and server logic
+- testing — tests and validation
 
 ## Workflow
 
 1. **Research**
+
+If architectural or technology decisions are required, call the Explore agent first and use its findings before generating the plan.
 
 - Search the codebase thoroughly.
 - Read relevant files.

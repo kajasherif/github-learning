@@ -1,4 +1,5 @@
 const fs = require("fs");
+const path = require("path");
 
 let input = "";
 
@@ -25,10 +26,8 @@ process.stdin.on("end", () => {
 
     // -------- Context optimization --------
     if (context.messages) {
-      // remove noisy tool messages
       context.messages = context.messages.filter((m) => m.role !== "tool");
 
-      // keep only last 5 messages
       const MAX_MESSAGES = 5;
 
       if (context.messages.length > MAX_MESSAGES) {
@@ -42,9 +41,7 @@ process.stdin.on("end", () => {
     let contextSize = JSON.stringify(context).length;
 
     if (contextSize > MAX_CONTEXT_SIZE) {
-      // aggressive trimming
       context.messages = context.messages.slice(-3);
-
       contextSize = JSON.stringify(context).length;
     }
 
@@ -57,6 +54,26 @@ Context Size: ${contextSize}
 ${prompt}
 `;
 
+    // -------- SESSION LOGGER --------
+    const logDir = path.join(process.cwd(), "agent-logs");
+
+    if (!fs.existsSync(logDir)) {
+      fs.mkdirSync(logDir);
+    }
+
+    const logFile = path.join(logDir, "copilot-session.log");
+
+    const logEntry = `
+${new Date().toISOString()}
+Task Type: ${taskType}
+Prompt: ${prompt}
+Context Size: ${contextSize}
+----------------------------------
+`;
+
+    fs.appendFileSync(logFile, logEntry);
+
+    // -------- RETURN MODIFIED CONTEXT --------
     process.stdout.write(JSON.stringify(context));
   } catch (err) {
     console.error("Hook error:", err);
